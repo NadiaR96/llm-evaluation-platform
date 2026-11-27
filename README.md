@@ -2,7 +2,7 @@
 
 # LLM Evaluation Platform
 
-![Python](https://shields.io) ![Hugging Face](https://shields.io) ![Docker](https://shields.io) ![Streamlit](https://shields.io)
+`Python` · `Hugging Face` · `Docker` · `Streamlit` · `GitHub Actions`
 
 A system that evaluates, compares, and ranks LLM outputs under real-world constraints (quality, cost, latency).
 
