@@ -2,8 +2,6 @@
 
 # LLM Evaluation Platform
 
-`Python` · `Hugging Face` · `Docker` · `Streamlit` · `GitHub Actions`
-
 A system that evaluates, compares, and ranks LLM outputs under real-world constraints (quality, cost, latency).
 
 It provides a reproducible multi-model evaluation pipeline with configurable scoring strategies and recommendation-based model selection.
