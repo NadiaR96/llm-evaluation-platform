@@ -103,14 +103,8 @@ Rule-based scoring prioritises transparency over black-box optimisation.
   
 ## 📌 Deep Dive
 
-This system is intentionally decomposed into independent layers:
+This system is intentionally decomposed into three independent documentation layers:
 
-- Case Study → problem framing + design decisions
-- Architecture → system structure and flow
-- Evaluation System → metric definitions + scoring logic
-
-👉 Case Study: `docs/case-study.md`  
-👉 Architecture: `docs/architecture.md`  
-👉 Evaluation System: `docs/evaluation-spec.md`
-[Architecture](docs/architecture.md)
-Evaluation System: docs/evaluation.md
+- **[Case Study (`docs/case-study.md`)](docs/case-study.md)** — Problem framing, trade-offs, and design decisions
+- **[Architecture (`docs/architecture.md`)](docs/architecture.md)** — System structure, data flow, and runtime boundaries
+- **[Evaluation Spec (`docs/evaluation.md`)](docs/evaluation-spec.md)** — Metric definitions, scoring weights, and trade-off logic
