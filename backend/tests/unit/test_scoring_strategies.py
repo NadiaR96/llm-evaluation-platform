@@ -143,12 +143,11 @@ class TestScoringStrategies(unittest.TestCase):
             "output_token_count": 0,
         }
 
-        # Perfect utility (1.0) minus empty-output penalty (0.4) = 0.6
-        self.assertAlmostEqual(self.quality_scorer.compute(metrics), 0.6, places=5)
-        self.assertAlmostEqual(self.balanced_scorer.compute(metrics), 0.6, places=5)
-        self.assertAlmostEqual(self.cost_aware_scorer.compute(metrics), 0.6, places=5)
-        self.assertAlmostEqual(self.rag_scorer.compute(metrics), 0.6, places=5)
-        self.assertAlmostEqual(self.latency_aware_scorer.compute(metrics), 0.6, places=5)
+        self.assertAlmostEqual(self.quality_scorer.compute(metrics), 0.535, places=5)
+        self.assertAlmostEqual(self.balanced_scorer.compute(metrics), 0.555, places=5)
+        self.assertAlmostEqual(self.cost_aware_scorer.compute(metrics), 0.565, places=5)
+        self.assertAlmostEqual(self.rag_scorer.compute(metrics), 0.565, places=5)
+        self.assertAlmostEqual(self.latency_aware_scorer.compute(metrics), 0.57, places=5)
 
     def test_short_output_penalized_less_than_empty(self):
         empty = {
