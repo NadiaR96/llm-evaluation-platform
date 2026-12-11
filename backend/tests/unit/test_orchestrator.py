@@ -1,6 +1,8 @@
 import unittest
+from unittest.mock import MagicMock, patch
+
+from backend.models.registry import ModelConfig
 from backend.orchestrator.orchestrator import Orchestrator
-from unittest.mock import patch, MagicMock
 
 
 class TestOrchestrator(unittest.TestCase):
@@ -9,17 +11,20 @@ class TestOrchestrator(unittest.TestCase):
         retriever_patcher = patch("backend.orchestrator.orchestrator.Retriever")
         mock_retriever_class = retriever_patcher.start()
         self.addCleanup(retriever_patcher.stop)
-        
+
         mock_retriever = MagicMock()
         mock_retriever.search.return_value = []
-        # Ensure the mock returns the instance when called.
         mock_retriever_class.return_value = mock_retriever
 
-        # Mock model loading to avoid transformer weight warnings.
-        model_patcher = patch("backend.orchestrator.orchestrator.get_model")
-        mock_get_model = model_patcher.start()
+        # Mock dynamic model config resolution.
+        model_patcher = patch("backend.orchestrator.orchestrator.get_model_config")
+        mock_get_model_config = model_patcher.start()
         self.addCleanup(model_patcher.stop)
-        mock_get_model.return_value = "mock-model"
+        mock_get_model_config.return_value = ModelConfig(
+            alias="small",
+            model_id="mock-model",
+            cost_per_1k_tokens=0.01,
+        )
 
         # Mock HuggingFaceAgent initialization.
         agent_patcher = patch("backend.orchestrator.orchestrator.HuggingFaceAgent")
@@ -56,5 +61,6 @@ class TestOrchestrator(unittest.TestCase):
         self.assertGreaterEqual(result.evaluation.metrics["bert_score"], 0.0)
         self.assertIn("rouge", result.evaluation.metrics)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     unittest.main()
