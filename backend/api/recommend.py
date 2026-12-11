@@ -1,102 +1,101 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-import pydantic
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from backend.api.schemas import (
     AlternativeModel,
     Decision,
     DecisionReliability,
+    DecisionState,
     EvaluationMetrics,
     EvaluationResponse,
+    EvaluationStatus,
     FailureAnalysis,
+    FailureMode,
     ModelAlternative,
     RecommendationRequest,
     RecommendationResponse,
     ScoreVector,
+    SystemHealth,
 )
 from backend.recommender.engine import RecommendationEngine
 
 router = APIRouter()
 _engine = RecommendationEngine()
 
+ReliabilityLabel = Literal["LOW", "MEDIUM", "HIGH", "INSUFFICIENT EVIDENCE"]
 
-def _map_decision_state(state: str) -> str:
-    return {
+
+def _map_decision_state(state: str) -> DecisionState:
+    mapping: dict[str, DecisionState] = {
         "RECOMMENDED": "RECOMMENDED",
         "CONSTRAINED_RECOMMENDATION": "CONSTRAINED",
         "ABSTAIN": "ABSTAIN",
         "INVALID": "INVALID",
-    }.get(state, "ABSTAIN")
+    }
+    return mapping.get(state, "ABSTAIN")
 
 
-def _map_system_health(decision_state: str) -> str:
-    return {
+def _map_system_health(decision_state: str) -> SystemHealth:
+    mapping: dict[str, SystemHealth] = {
         "RECOMMENDED": "OK",
         "CONSTRAINED_RECOMMENDATION": "DEGRADED",
         "ABSTAIN": "DEGRADED",
         "INVALID": "FAIL",
-    }.get(decision_state, "DEGRADED")
+    }
+    return mapping.get(decision_state, "DEGRADED")
 
 
-def _map_evaluation_status(status: str) -> str:
-    if status in {"VALID", "INVALID", "INSUFFICIENT_DATA", "NOISY", "UNSTABLE", "WEAK_SIGNAL"}:
-        return status
-    return "WEAK_SIGNAL"
+def _map_evaluation_status(status: str) -> EvaluationStatus:
+    mapping: dict[str, EvaluationStatus] = {
+        "VALID": "VALID",
+        "INVALID": "INVALID",
+        "INSUFFICIENT_DATA": "INSUFFICIENT_DATA",
+        "NOISY": "NOISY",
+        "UNSTABLE": "UNSTABLE",
+        "WEAK_SIGNAL": "WEAK_SIGNAL",
+    }
+    return mapping.get(status, "WEAK_SIGNAL")
 
 
-def _map_reliability_label(label: str) -> str:
-    if label in {"HIGH", "MEDIUM", "LOW", "INSUFFICIENT EVIDENCE"}:
-        return label
-    return "LOW"
+def _map_reliability_label(label: str) -> ReliabilityLabel:
+    mapping: dict[str, ReliabilityLabel] = {
+        "HIGH": "HIGH",
+        "MEDIUM": "MEDIUM",
+        "LOW": "LOW",
+        "INSUFFICIENT EVIDENCE": "INSUFFICIENT EVIDENCE",
+    }
+    return mapping.get(label, "LOW")
 
 
-def _map_failure_mode(mode: str) -> str:
-    if mode in {
-        "LOW_QUALITY",
-        "LOW_SEPARATION",
-        "INSUFFICIENT_DATA",
-        "HIGH_VARIANCE",
-        "COST_DOMINATED",
-        "LATENCY_DOMINATED",
-        "ALL_MODELS_WEAK",
-        "LOW_CONSISTENCY",
-        "USE_CASE_MISMATCH",
-        "SCORE_SCALE_DRIFT",
-    }:
-        return mode
-    return {
+def _map_failure_mode(mode: str) -> FailureMode:
+    mapping: dict[str, FailureMode] = {
+        "LOW_QUALITY": "LOW_QUALITY",
         "low_quality": "LOW_QUALITY",
+        "ALL_MODELS_WEAK": "ALL_MODELS_WEAK",
         "all_models_weak": "ALL_MODELS_WEAK",
+        "LOW_SEPARATION": "LOW_SEPARATION",
         "weak_separation": "LOW_SEPARATION",
+        "LOW_CONSISTENCY": "LOW_CONSISTENCY",
         "low_consistency": "LOW_CONSISTENCY",
+        "USE_CASE_MISMATCH": "USE_CASE_MISMATCH",
         "use_case_mismatch": "USE_CASE_MISMATCH",
+        "INSUFFICIENT_DATA": "INSUFFICIENT_DATA",
         "insufficient_data": "INSUFFICIENT_DATA",
+        "HIGH_VARIANCE": "HIGH_VARIANCE",
         "high_variance": "HIGH_VARIANCE",
+        "SCORE_SCALE_DRIFT": "SCORE_SCALE_DRIFT",
         "score_scale_drift": "SCORE_SCALE_DRIFT",
+        "COST_DOMINATED": "COST_DOMINATED",
         "cost_dominated": "COST_DOMINATED",
+        "LATENCY_DOMINATED": "LATENCY_DOMINATED",
         "latency_dominated": "LATENCY_DOMINATED",
-    }.get(mode, "LOW_QUALITY")
+    }
+    return mapping.get(mode, "LOW_QUALITY")
 
 
 @router.get("", response_model=RecommendationResponse)
-def recommend(
-    use_case: str,
-    strategy: str = "balanced",
-    top_n: int = 3,
-    min_samples: int = 1,
-    source: Literal["live", "experiment", "all"] = "all",
-):
-    try:
-        request = RecommendationRequest(
-            use_case=use_case,
-            strategy=strategy,
-            top_n=top_n,
-            min_samples=min_samples,
-            source=source,
-        )
-    except pydantic.ValidationError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+def recommend(request: Annotated[RecommendationRequest, Depends()]):
     try:
         result = _engine.recommend(
             use_case=request.use_case,
@@ -108,8 +107,11 @@ def recommend(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    mapped_failure_modes = list(dict.fromkeys(_map_failure_mode(str(m)) for m in result.failure_modes))
+    mapped_failure_modes: list[FailureMode] = list(
+        dict.fromkeys(_map_failure_mode(str(m)) for m in result.failure_modes)
+    )
     mapped_reliability_label = _map_reliability_label(result.confidence_label)
+
     evaluation = EvaluationResponse(
         system_health=_map_system_health(result.decision_state),
         evaluation_status=_map_evaluation_status(result.evaluation_status),

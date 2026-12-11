@@ -25,6 +25,7 @@ class Evaluator:
 
         raw["cost"] = cost
         raw["latency"] = latency
+        raw["context_used"] = 1.0 if chunks else 0.0
         derived_output_tokens = float(len((output or "").split()))
         prompt_tokens = float(prompt_token_count if isinstance(prompt_token_count, (int, float)) else 0.0)
         output_tokens = float(output_token_count if isinstance(output_token_count, (int, float)) else derived_output_tokens)

@@ -108,3 +108,10 @@ This system is intentionally decomposed into three independent documentation lay
 - **[Case Study](docs/case-study.md)** — Problem framing, trade-offs, and design decisions
 - **[Architecture](docs/architecture.md)** — System structure, data flow, and runtime boundaries
 - **[Evaluation Spec](docs/evaluation-spec.md)** — Metric definitions, scoring weights, and trade-off logic
+
+## Frontend UI
+
+- New UI: `frontend/` (Next.js App Router, contract-driven via OpenAPI)
+- Legacy UI: `legacy_frontend/streamlit_app.py` (kept for reference during migration)
+
+See `frontend/README.md` for setup and OpenAPI contract generation workflow.

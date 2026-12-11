@@ -1,12 +1,12 @@
 import time
 
-from backend.models.registry import get_model
+from backend.models.registry import get_model_config
 from backend.agents.hf_agent import HuggingFaceAgent
 from backend.rag.retriever import Retriever
 from backend.rag.context import RAGContext
 from backend.rag.prompt_builder import PromptBuilder
 from backend.evaluators.evaluator import Evaluator
-from backend.core.types import RunResult,RunBundle
+from backend.core.types import RunResult, RunBundle
 
 
 class Orchestrator:
@@ -15,10 +15,7 @@ class Orchestrator:
         self.prompt_builder = PromptBuilder()
 
     def process_task(self, task, model="small", retrieval="rag", strategy="balanced"):
-
-        # -------------------------
         # 1. Parse input
-        # -------------------------
         if isinstance(task, dict):
             query = task.get("input", "")
             reference = task.get("reference")
@@ -26,28 +23,19 @@ class Orchestrator:
             query = task
             reference = None
 
-        # -------------------------
-        # 2. Model
-        # -------------------------
-        model_instance = get_model(model)
-        agent = HuggingFaceAgent(model_instance)
+        # 2. Resolve dynamic model config
+        model_cfg = get_model_config(model)
+        agent = HuggingFaceAgent(model_cfg.model_id)
 
-        # -------------------------
         # 3. Retrieval
-        # -------------------------
         retriever = Retriever(mode=retrieval)
         chunks = retriever.search(query)
-
         context = RAGContext(query=query, chunks=chunks)
 
-        # -------------------------
         # 4. Prompt
-        # -------------------------
         prompt = self.prompt_builder.build(context)
 
-        # -------------------------
         # 5. Generation
-        # -------------------------
         start = time.time()
         output = agent.run(prompt)
         latency = time.time() - start
@@ -56,15 +44,11 @@ class Orchestrator:
         output_tokens = len((output or "").split())
         total_tokens = prompt_tokens + output_tokens
 
-        # -------------------------
-        # 6. Cost
-        # -------------------------
-        cost = output_tokens * 0.00001
-        cost_per_1k_tokens = (cost / max(float(total_tokens), 1.0)) * 1000.0
+        # 6. Dynamic Cost Calculation
+        cost = (total_tokens / 1000.0) * model_cfg.cost_per_1k_tokens
+        cost_per_1k_tokens = model_cfg.cost_per_1k_tokens
 
-        # -------------------------
-        # 7. Evaluation (NO scorer registry here)
-        # -------------------------
+        # 7. Evaluation
         chunk_texts = [c.text for c in chunks]
         evaluation = self.evaluator.evaluate(
             output=output,
@@ -78,9 +62,7 @@ class Orchestrator:
             total_token_count=float(total_tokens),
         )
 
-        # -------------------------
-        # 8. Return PURE RunResult (no evaluation inside)
-        # -------------------------
+        # 8. Return pure RunBundle
         run = RunResult(
             output=output,
             model=model,
