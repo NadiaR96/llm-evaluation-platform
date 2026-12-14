@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { components } from "@/lib/api/generated/openapi";
-import { compareModels } from "@/lib/api/endpoints";
+import { compareModels, getModels } from "@/lib/api/endpoints";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Table, Td, Th } from "@/components/ui/table";
@@ -13,7 +13,8 @@ type ExecutionResponse = components["schemas"]["ExecutionResponse"];
 
 export function CompareView() {
   const [prompt, setPrompt] = useState("Explain retrieval augmented generation in one paragraph.");
-  const [modelsText, setModelsText] = useState("small,default,quality");
+  const [availableModels, setAvailableModels] = useState<string[]>(["small", "default", "quality"]);
+  const [selectedModels, setSelectedModels] = useState<string[]>(["small", "default", "quality"]);
   const [strategy, setStrategy] = useState("balanced");
   const [retrieval, setRetrieval] = useState<"rag" | "none">("rag");
   const [useCase, setUseCase] = useState("summarisation");
@@ -22,10 +23,28 @@ export function CompareView() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ExecutionResponse | null>(null);
 
-  const models = useMemo(
-    () => modelsText.split(",").map((item) => item.trim()).filter(Boolean),
-    [modelsText],
-  );
+  useEffect(() => {
+    getModels()
+      .then((list) => {
+        const aliases = list.map((m) => m.alias);
+        if (aliases.length > 0) {
+          setAvailableModels(aliases);
+          setSelectedModels((prev) => {
+            const valid = prev.filter((a) => aliases.includes(a));
+            return valid.length > 0 ? valid : aliases;
+          });
+        }
+      })
+      .catch(() => {
+        // Keep default aliases if backend is unavailable on initial mount
+      });
+  }, []);
+
+  const toggleModel = (alias: string) => {
+    setSelectedModels((prev) =>
+      prev.includes(alias) ? prev.filter((item) => item !== alias) : [...prev, alias],
+    );
+  };
 
   const onSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,7 +54,7 @@ export function CompareView() {
     try {
       const data = await compareModels({
         input: prompt,
-        models,
+        models: selectedModels,
         strategy,
         retrieval,
         use_case: useCase || null,
@@ -61,6 +80,9 @@ export function CompareView() {
     };
   });
 
+  const bestLatency = rows.length > 0 ? Math.min(...rows.map((r) => r.latency)) : null;
+  const bestCost = rows.length > 0 ? Math.min(...rows.map((r) => r.cost)) : null;
+
   return (
     <div className="space-y-5">
       <Card
@@ -79,15 +101,29 @@ export function CompareView() {
           </label>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-            <label className="grid gap-1 md:col-span-2">
-              <span className="text-sm font-medium">Models (comma separated)</span>
-              <input
-                className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2"
-                value={modelsText}
-                onChange={(event) => setModelsText(event.target.value)}
-                required
-              />
-            </label>
+            <div className="grid gap-1.5 md:col-span-2">
+              <span className="text-sm font-medium">Models (select one or more)</span>
+              <div className="flex flex-wrap gap-2 pt-0.5">
+                {availableModels.map((alias) => {
+                  const active = selectedModels.includes(alias);
+                  return (
+                    <button
+                      key={alias}
+                      type="button"
+                      onClick={() => toggleModel(alias)}
+                      className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
+                        active
+                          ? "border-[var(--ink)] bg-[var(--ink)] !text-white"
+                          : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-soft)]"
+                      }`}
+                    >
+                      {alias}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <label className="grid gap-1">
               <span className="text-sm font-medium">Strategy</span>
               <select
@@ -102,6 +138,7 @@ export function CompareView() {
                 ))}
               </select>
             </label>
+
             <label className="grid gap-1">
               <span className="text-sm font-medium">Retrieval</span>
               <select
@@ -113,6 +150,7 @@ export function CompareView() {
                 <option value="none">none</option>
               </select>
             </label>
+
             <label className="grid gap-1">
               <span className="text-sm font-medium">Use Case</span>
               <input
@@ -134,8 +172,8 @@ export function CompareView() {
 
           <button
             type="submit"
-            disabled={loading || !prompt.trim() || models.length < 1}
-            className="w-fit rounded-lg bg-[var(--ink)] px-4 py-2 font-semibold text-white disabled:opacity-50"
+            disabled={loading || !prompt.trim() || selectedModels.length < 1}
+            className="w-fit rounded-lg bg-[var(--ink)] px-4 py-2 font-semibold !text-white disabled:opacity-50"
           >
             {loading ? "Comparing..." : "Run Compare"}
           </button>
@@ -165,21 +203,28 @@ export function CompareView() {
             </thead>
             <tbody>
               {rows.map((row) => {
-                const isWinner = row.model === result.comparison?.winner;
+                const isWinner = result.comparison?.winner === row.model;
+                const isFastest = bestLatency !== null && row.latency === bestLatency;
+                const isCheapest = bestCost !== null && row.cost === bestCost;
+
                 return (
-                  <tr key={row.model} className={isWinner ? "bg-[var(--quality)]/10" : undefined}>
-                    <Td>
+                  <tr key={row.model}>
+                    <Td className="font-semibold">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold">{row.model}</span>
+                        <span>{row.model}</span>
                         {isWinner && <StatusPill tone="quality" label="WINNER" />}
                       </div>
                     </Td>
-                    <Td className="text-[var(--quality)]">{row.score.toFixed(4)}</Td>
-                    <Td className="text-[var(--speed)]">{row.latency.toFixed(3)}s</Td>
-                    <Td className="text-[var(--cost)]">${row.cost.toFixed(6)}</Td>
-                    <Td>
-                      <p className="line-clamp-3 max-w-xl">{row.output}</p>
+                    <Td className={isWinner ? "font-semibold text-[var(--quality)]" : ""}>
+                      {row.score.toFixed(4)}
                     </Td>
+                    <Td className={isFastest ? "font-semibold text-[var(--speed)]" : ""}>
+                      {row.latency.toFixed(3)}s
+                    </Td>
+                    <Td className={isCheapest ? "font-semibold text-[var(--cost)]" : ""}>
+                      ${row.cost.toFixed(6)}
+                    </Td>
+                    <Td className="max-w-xl whitespace-pre-wrap text-sm">{row.output}</Td>
                   </tr>
                 );
               })}

@@ -13,13 +13,13 @@ This makes it difficult to determine:
 
 ## 🧠 Solution
 
-I built a multi-model evaluation system that:
+I built a multi-model evaluation control plane that:
 
-- runs multiple LLMs on the same input  
-- evaluates outputs using structured metrics  
-- applies configurable scoring strategies  
-- ranks models and generates recommendations  
-- logs experiments for reproducibility  
+- runs multiple LLMs on the same input with dynamic model registration  
+- evaluates outputs using structured lexical, semantic, and groundedness metrics  
+- applies bounded multi-objective scoring strategies  
+- ranks models and generates confidence-gated recommendations  
+- logs experiments and monitors live drift for reproducibility  
 
 ---
 
@@ -28,7 +28,7 @@ I built a multi-model evaluation system that:
 The system is built around four core concepts:
 
 ### 1. Orchestration Layer
-Coordinates multi-model execution and prompt routing.
+Coordinates multi-model execution, dynamic model resolution, and prompt routing.
 
 ### 2. Evaluation Layer
 Applies metrics such as:
@@ -36,20 +36,21 @@ Applies metrics such as:
 - BLEU
 - BERTScore
 - hallucination detection
-- faithfulness scoring
+- faithfulness and diversity scoring
 
 ### 3. Scoring Layer
-Implements strategy-based ranking:
+Implements bounded strategy-based ranking:
 - balanced
-- quality-focused
+- quality
 - cost-aware
 - latency-aware
+- rag
 
 ### 4. Recommendation Layer
-Selects best model based on:
-- aggregated scores
-- confidence thresholds
-- historical performance
+Selects the best model (or explicitly abstains) based on:
+- aggregated utility scores
+- confidence thresholds and abstention gates
+- historical performance and sample volume
 
 ---
 
@@ -67,7 +68,7 @@ Selects best model based on:
 - Enables reproducible LLM benchmarking  
 - Makes model comparison structured and explainable  
 - Supports production-style evaluation pipelines  
-- Provides foundation for AI system observability  
+- Provides a foundation for AI system observability  
 
 ---
 
@@ -75,4 +76,4 @@ Selects best model based on:
 
 - Designing evaluation systems is harder than model orchestration  
 - Trade-offs must be explicit, not implicit  
-- Metrics alone are not enough—ranking strategy matters  
+- Metrics alone are not enough—ranking strategy and abstention gates matter

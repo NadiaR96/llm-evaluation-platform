@@ -18,6 +18,7 @@ export default function Home() {
           ["Recommendation", "/recommendation", "Decision support with confidence and failure analysis."],
           ["Live Degradation", "/live-degradation", "Time-window trend checks and degradation indicators."],
           ["Experiments", "/experiments", "Batch input runs with aggregated winners."],
+          ["Models", "/models", "Add, delete and list available models for evaluation."],
         ].map(([label, href, desc]) => (
           <Link href={href} key={href} className="glass block p-5 transition hover:-translate-y-0.5">
             <h2 className="text-xl font-semibold">{label}</h2>

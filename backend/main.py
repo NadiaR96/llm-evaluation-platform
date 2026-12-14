@@ -5,6 +5,7 @@ from backend.api.compare import router as compare_router
 from backend.api.leaderboard import router as leaderboard_router
 from backend.api.experiments import router as experiments_router
 from backend.api.recommend import router as recommend_router
+from backend.api.models import router as models_router
 
 app = FastAPI(
     title="LLM Evaluation Platform",
@@ -26,6 +27,7 @@ app.include_router(compare_router, prefix="/compare")
 app.include_router(leaderboard_router, prefix="/leaderboard")
 app.include_router(experiments_router, prefix="/experiments")
 app.include_router(recommend_router, prefix="/recommend")
+app.include_router(models_router, prefix="/models")
 
 # -------------------------
 # Health check

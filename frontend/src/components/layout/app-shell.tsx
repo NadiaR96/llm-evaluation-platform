@@ -11,6 +11,7 @@ const navItems = [
   { href: "/recommendation", label: "Recommendation" },
   { href: "/live-degradation", label: "Live Degradation" },
   { href: "/experiments", label: "Experiments" },
+  { href: "/models", label: "Models" },
 ];
 
 type AppShellProps = {

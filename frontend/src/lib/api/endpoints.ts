@@ -1,9 +1,11 @@
-import type { components } from "@/lib/api/generated/openapi";
+import type { components, paths } from "@/lib/api/generated/openapi";
 import { apiClient, assertApiData } from "@/lib/api/client";
 
 type RunPayload = components["schemas"]["RunRequest"];
 type ComparePayload = components["schemas"]["CompareRequest"];
-type ExperimentPayload = components["schemas"]["ExperimentRequest"];
+type ModelPayload = components["schemas"]["ModelConfig"];
+type ExperimentPayload =
+  paths["/experiments/experiment"]["post"]["requestBody"]["content"]["application/json"];
 
 type RecommendationQuery = {
   use_case: string;
@@ -45,4 +47,21 @@ export async function getLiveLeaderboard(query: LiveQuery) {
 export async function runExperiment(payload: ExperimentPayload) {
   const { data, error } = await apiClient.POST("/experiments/experiment", { body: payload });
   return assertApiData(data, error, "Experiment request failed.");
+}
+
+export async function getModels() {
+  const { data, error } = await apiClient.GET("/models", {});
+  return assertApiData(data, error, "Get models request failed.");
+}
+
+export async function addModel(payload: ModelPayload) {
+  const { data, error } = await apiClient.POST("/models", { body: payload });
+  return assertApiData(data, error, "Add model request failed.");
+}
+
+export async function deleteModel(alias: string) {
+  const { data, error } = await apiClient.DELETE("/models/{alias}", {
+    params: { path: { alias } },
+  });
+  return assertApiData(data, error, "Delete model request failed.");
 }

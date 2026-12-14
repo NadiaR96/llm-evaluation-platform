@@ -22,15 +22,25 @@ export class ApiError extends Error {
 
 export function assertApiData<T>(
   data: T | undefined,
-  error: { status?: number; data?: unknown } | undefined,
+  error: unknown,
   fallbackMessage: string,
 ): T {
   if (error) {
-    const detail = typeof error.data === "string" ? error.data : fallbackMessage;
-    throw new ApiError(detail, error.status);
+    const errObj = error as { status?: number; data?: unknown; detail?: unknown };
+    let message = fallbackMessage;
+
+    if (typeof errObj.detail === "string") {
+      message = errObj.detail;
+    } else if (Array.isArray(errObj.detail) && errObj.detail[0]?.msg) {
+      message = String(errObj.detail[0].msg);
+    } else if (typeof errObj.data === "string") {
+      message = errObj.data;
+    }
+
+    throw new ApiError(message, errObj.status);
   }
 
-  if (!data) {
+  if (data === undefined || data === null) {
     throw new ApiError(fallbackMessage);
   }
 

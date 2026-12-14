@@ -2,21 +2,21 @@
 
 # LLM Evaluation Platform
 
-A system that evaluates, compares, and ranks LLM outputs under real-world constraints (quality, cost, latency).
+[![CI/CD Pipeline](https://github.com/NadiaR96/llm-evaluation-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/NadiaR96/llm-evaluation-platform/actions/workflows/ci.yml)
 
-It provides a reproducible multi-model evaluation pipeline with configurable scoring strategies and recommendation-based model selection.
+A constraint-aware evaluation control plane that benchmarks, compares, and ranks LLM outputs across quality, latency, and token cost.
+It provides a reproducible multi-model evaluation pipeline with configurable scoring strategies, confidence-gated model recommendations, and a typed Next.js + TypeScript Control Room powered by FastAPI and OpenAPI.
 
 ---
 
 ## ⚡ 10-Second Summary
 
 A production evaluation system that:
-
-- runs multiple LLMs on identical inputs
-- evaluates outputs using structured metrics
-- applies trade-off-aware scoring strategies
-- ranks models and generates recommendations
-- supports reproducible experimentation
+- runs multiple LLMs on identical inputs with optional RAG context
+- evaluates outputs using structured lexical, semantic, and groundedness metrics
+- applies bounded [0, 1] trade-off-aware scoring strategies
+- ranks models, surfaces confidence-gated recommendations (or explicit abstentions), and monitors live drift
+- supports dynamic model registration (GET/POST/DELETE /models) and reproducible batch experimentation
 
 ## 🧠 Why this exists
 
@@ -25,11 +25,24 @@ LLM outputs are:
 - difficult to compare objectively
 - sensitive to cost/latency trade-offs
 
-This system formalises evaluation into a **repeatable decision pipeline**.
+This system formalises evaluation into a **repeatable, confidence-gated decision pipeline**.
 
 ---
 
 ## 🏗️ System Overview
+
+The platform is composed of several layers that interact to provide a comprehensive evaluation and recommendation system for LLM outputs.
+
+The layers include:
+- Orchestration Layer: Manages multi-model execution and input distribution.
+- Evaluation Layer: Computes structured metrics for model outputs.
+- Scoring Layer: Applies trade-off-aware scoring strategies.
+- Decision Layer: Generates ranked outputs and confidence-gated recommendations.
+
+## 🖼️ Screenshots
+
+![Control Room Screenshot](docs/control-room.png)
+![Compare winner Screenshot](docs/compare-winner.png)
 
 
 ## 🏗️ System Mental Model
@@ -53,53 +66,58 @@ A --> B --> C --> D --> E --> F --> G
 ## 🧩 Core Architecture
 
 ### 1. Orchestration Layer
-Executes multiple models against a shared input.
+Executes multiple models against a shared input and optional retrieval context, resolving Hugging Face model IDs and per-token pricing dynamically via the /models registry.
 
 ### 2. Evaluation Layer
 Computes structured metrics:
 - BLEU / ROUGE
 - BERTScore
-- hallucination / faithfulness signals
+- hallucination, faithfulness and diversity signals
+- wall-clock latency and token economics
 
-### 3. Scoring Layer
-Applies configurable trade-offs:
+### 3. Scoring Layer (Trade-off-Aware)
+Applies bounded [0, 1] multi-objective utility strategies:
 - balanced
-- quality-first
+- quality
 - cost-aware
 - latency-aware
+- rag
 
 ### 4. Decision Layer (Key Abstraction)
 Transforms scored outputs into:
 
-- ranked model outputs
-- confidence-weighted recommendations
-- use-case-specific selection
+- ranked model outputs comparison with winner and tie detection
+- confidence-weighted recommendations with explicit abstention gates and failure-mode diagnostics (`LOW_SEPARATION`, `HIGH_VARIANCE`, `INSUFFICIENT_DATA`)
+- sliding-window live drift monitoring
 
 ## ⚖️ Engineering Trade-offs
 
 **Determinism vs Flexibility**  
-Evaluation is structured, but metrics remain probabilistic.
+Evaluation is structured and contract-driven, while underlying generative metrics remain probabilistic.
 
 **Accuracy vs Cost**  
-Higher evaluation fidelity increases compute overhead.
+Higher evaluation fidelity (such as BERTScore) increases compute overhead compared to lightweight lexical signals.
 
 **Interpretability vs Optimality**  
-Rule-based scoring prioritises transparency over black-box optimisation.
+Explicit weighted utility scoring and confidence gates prioritise auditability and safe abstention over opaque black-box routing.
 
 ## 📊 What this demonstrates
 - multi-model orchestration systems
 - evaluation pipeline design
-- scoring + ranking architecture
-- production API design
-- experiment reproducibility
+- bounded scoring + ranking architecture
+- contract-driven OpenAPI + Next.js control plane design
+- experiment reproducibility & live drift monitoring
+
   
 ## 🚀 Key Capabilities
-- Multi-model execution pipeline
-- Configurable evaluation metrics
-- Strategy-based scoring engine
-- Recommendation system with confidence signals
-- Experiment logging and replayability
-- Docker + CI/CD support
+- Multi-model execution and side-by-side comparison pipeline (POST /compare)
+- Dynamic model registry CRUD (GET, POST, DELETE /models) with JSON persistence and protected defaults
+- Strategy-based bounded [0, 1] scoring engine
+- Confidence-gated recommendation system with failure-mode analysis (GET /recommend)
+- Sliding-window live degradation tracking (GET /leaderboard/live)
+- Batch experiment execution and replayability (POST /experiments/experiment)
+- Typed Next.js + TypeScript Control Room generated from FastAPI OpenAPI schemas
+- Docker + GitHub Actions CI/CD test suite (107+ unit tests)
   
 ## 📌 Deep Dive
 
@@ -109,9 +127,29 @@ This system is intentionally decomposed into three independent documentation lay
 - **[Architecture](docs/architecture.md)** — System structure, data flow, and runtime boundaries
 - **[Evaluation Spec](docs/evaluation-spec.md)** — Metric definitions, scoring weights, and trade-off logic
 
-## Frontend UI
+## 🖥️ Quick Start
 
-- New UI: `frontend/` (Next.js App Router, contract-driven via OpenAPI)
-- Legacy UI: `legacy_frontend/streamlit_app.py` (kept for reference during migration)
+1. Clone the repository:
+```bash
+git clone https://github.com/NadiaR96/llm-evaluation-platform.git
+cd llm-evaluation-platform
+```
 
-See `frontend/README.md` for setup and OpenAPI contract generation workflow.
+2. Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+3. Start the FastAPI server:
+```bash
+uvicorn backend.main:app --host 0.0.0.0 --port 8001 --reload
+```
+
+4. Access the Next.js Control Room:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+5. Open your browser and navigate to `http://localhost:3000` to interact with the platform.
