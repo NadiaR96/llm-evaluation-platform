@@ -15,7 +15,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy only required directories explicitly
 COPY --chown=user:user backend ./backend
 COPY --chown=user:user utils ./utils
-COPY --chown=user:user data ./data
 
 RUN mkdir -p /app/data /home/user/.cache/huggingface && \
     chown -R user:user /app /home/user/.cache
