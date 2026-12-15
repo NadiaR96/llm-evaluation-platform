@@ -45,11 +45,17 @@ export function LiveDegradationView() {
     }
   };
 
-  const rows = useMemo(() => result?.items ?? [], [result]);
-  const degradedCount = useMemo(
-    () => rows.filter((item) => (item.trend?.direction ?? "") === "down" || (item.trend?.delta_score ?? 0) < -0.01).length,
+   const rows = useMemo(() => result?.items ?? [], [result]);
+   const degradedCount = useMemo(
+    () =>
+      rows.filter((item) => {
+        const direction = typeof item.trend?.direction === "string" ? item.trend.direction : "flat";
+        const delta = typeof item.trend?.delta_score === "number" ? item.trend.delta_score : 0;
+        return direction === "down" || delta < -0.01;
+      }).length,
     [rows],
   );
+
 
   return (
     <div className="space-y-5">
@@ -124,7 +130,7 @@ export function LiveDegradationView() {
         </form>
       </Card>
 
-      {result && (
+            {result && (
         <Card title="Trend Table" subtitle="Models with downtrend or sharp negative delta are highlighted as degradation risk.">
           <div className="mb-4 flex flex-wrap gap-2">
             <StatusPill label={`Total ${result.total_items}`} />
@@ -144,15 +150,16 @@ export function LiveDegradationView() {
             </thead>
             <tbody>
               {rows.map((entry) => {
-                const delta = entry.trend?.delta_score ?? 0;
-                const degraded = (entry.trend?.direction ?? "") === "down" || delta < -0.01;
+                const direction = typeof entry.trend?.direction === "string" ? entry.trend.direction : "flat";
+                const delta = typeof entry.trend?.delta_score === "number" ? entry.trend.delta_score : 0;
+                const degraded = direction === "down" || delta < -0.01;
                 return (
                   <tr key={entry.model} className={degraded ? "bg-[var(--risk)]/8" : undefined}>
                     <Td className="font-semibold">{entry.model}</Td>
                     <Td className="text-[var(--quality)]">{entry.evaluation.score.toFixed(4)}</Td>
                     <Td>{(entry.latest_score ?? entry.evaluation.score).toFixed(4)}</Td>
                     <Td>{entry.sample_count ?? 0}</Td>
-                    <Td>{entry.trend?.direction ?? "flat"}</Td>
+                    <Td>{direction}</Td>
                     <Td className={delta < 0 ? "text-[var(--risk)]" : "text-[var(--quality)]"}>{delta.toFixed(4)}</Td>
                   </tr>
                 );

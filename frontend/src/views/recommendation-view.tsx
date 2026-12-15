@@ -172,12 +172,11 @@ export function RecommendationView() {
           </Card>
 
           <Card title="Failure Analysis">
-            <div className="flex flex-wrap gap-2">
-              {result.evaluation.failure_analysis.modes.length === 0 && <StatusPill label="No failure modes reported" />}
-              {result.evaluation.failure_analysis.modes.map((mode) => (
-                <StatusPill key={mode} label={mode} tone="risk" />
-              ))}
-            </div>
+            {(result.evaluation.failure_analysis?.modes ?? []).length > 0 && (
+              <p className="text-xs text-[var(--muted)]">
+                Failure modes: {(result.evaluation.failure_analysis?.modes ?? []).join(", ")}
+              </p>
+            )}
           </Card>
         </>
       )}
