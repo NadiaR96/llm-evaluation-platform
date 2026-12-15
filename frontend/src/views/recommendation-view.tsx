@@ -132,7 +132,7 @@ export function RecommendationView() {
         <>
           <Card title="Decision Summary">
             <div className="flex flex-wrap gap-2">
-              <StatusPill label={`Best ${result.best_model}`} tone="quality" />
+              {result.best_model && <StatusPill label={`Best ${result.best_model}`} tone="quality" />}
               <StatusPill label={`Score ${result.best_score.toFixed(4)}`} tone="quality" />
               <StatusPill label={`Gate ${result.gate_status}`} tone={result.recommendation_available ? "quality" : "risk"} />
               <StatusPill
