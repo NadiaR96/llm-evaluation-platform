@@ -37,11 +37,11 @@ jobs:
 
     # 6️⃣ Build Docker image
     - name: Build Docker image
-      run: docker build -t ai-orchestration-utility:latest .
+      run: docker build -t ai-llm-eval:latest .
 
     # 7️⃣ Run Docker container to verify tests
     - name: Run Docker container
-      run: docker run --rm ai-orchestration-utility:latest
+      run: docker run --rm ai-llm-eval:latest
 
   integration-tests:
     runs-on: ubuntu-latest
