@@ -1,0 +1,34 @@
+name: Deploy & Smoke Test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Deploy Backend to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_SPACE_WRITE_TOKEN }}
+        run: |
+          pip install huggingface_hub
+          mkdir -p /tmp/hf_stage
+          cp -r app.py requirements.txt backend utils /tmp/hf_stage/
+          printf -- "---\ntitle: LLM Evaluation Platform\nemoji: 📊\ncolorFrom: blue\ncolorTo: green\nsdk: gradio\nsdk_version: 5.29.0\napp_file: app.py\npinned: false\n---\n\n" > /tmp/hf_stage/README.md
+          cat README.md >> /tmp/hf_stage/README.md
+          python -c "from huggingface_hub import HfApi; HfApi().upload_folder(folder_path='/tmp/hf_stage', repo_id='NadiaR-96/llm-evaluation-platform', repo_type='space', ignore_patterns=['**/__pycache__/**', '**/*.pyc'])"
+
+      - name: Wait for Space Rollout
+        run: sleep 25
+
+      - name: Run Live Production Smoke Tests
+        run: python scripts/smoke_test.py

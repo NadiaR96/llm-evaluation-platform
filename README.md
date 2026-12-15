@@ -1,17 +1,12 @@
----
-title: LLM Evaluation Platform
-emoji: 📊
-colorFrom: blue
-colorTo: green
-sdk: gradio
-sdk_version: 5.29.0
-app_file: app.py
-pinned: false
----
-
 # LLM Evaluation Platform
 
-[![CI/CD Pipeline](https://github.com/NadiaR96/llm-evaluation-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/NadiaR96/llm-evaluation-platform/actions/workflows/ci.yml)
+[![CI Pipeline](https://github.com/NadiaR96/llm-evaluation-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/NadiaR96/llm-evaluation-platform/actions/workflows/ci.yml)
+[![Deploy & Smoke Test](https://github.com/NadiaR96/llm-evaluation-platform/actions/workflows/cd.yml/badge.svg)](https://github.com/NadiaR96/llm-evaluation-platform/actions/workflows/cd.yml)
+[![Live Control Room](https://img.shields.io/badge/Live_Demo-Vercel_and_HF_Spaces-brightgreen)](https://llm-evaluation-platform-kappa.vercel.app)
+
+> **Live Control Room:** **[llm-evaluation-platform-kappa.vercel.app](https://llm-evaluation-platform-kappa.vercel.app)**  
+> **Live OpenAPI Docs:** **[nadiar-96-llm-evaluation-platform.hf.space/docs](https://nadiar-96-llm-evaluation-platform.hf.space/docs)**  
+> *(Note: Hosted on Hugging Face Spaces free tier — if idle, the backend may take ~30 seconds to wake up on the first request.)*
 
 A constraint-aware evaluation control plane that benchmarks, compares, and ranks LLM outputs across quality, latency, and token cost.
 It provides a reproducible multi-model evaluation pipeline with configurable scoring strategies, confidence-gated model recommendations, and a typed Next.js + TypeScript Control Room powered by FastAPI and OpenAPI.
@@ -52,7 +47,7 @@ The layers include:
 
 ![Control Room Screenshot](docs/control-room.png)
 ![Compare winner Screenshot](docs/compare-winner.png)
-
+![Recommendation Screenshot](docs/recommend-screenshot.png)
 
 ## 🏗️ System Mental Model
 
