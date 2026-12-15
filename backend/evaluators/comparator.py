@@ -3,6 +3,14 @@ from backend.core.types import ComparisonResult
 
 class Comparator:
     def compare_many(self, evaluations: dict, strategy: str = "balanced") -> ComparisonResult:
+        if not evaluations:
+            return ComparisonResult(
+                winner=None,
+                ranking=[],
+                strategy=strategy,
+                score_breakdown={},
+                tied_winners=[],
+            )
 
         scored = [
             (model, eval_result.score)
@@ -25,5 +33,5 @@ class Comparator:
                 model: eval_result.score
                 for model, eval_result in evaluations.items()
             },
-            tied_winners=tied_winners if len(tied_winners) > 1 else []
+            tied_winners=tied_winners,
         )

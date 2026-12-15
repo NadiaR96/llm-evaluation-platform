@@ -23,6 +23,7 @@ from backend.recommender.engine import RecommendationEngine
 router = APIRouter()
 _engine = RecommendationEngine()
 
+INSUFFICIENT_EVIDENCE: Literal["INSUFFICIENT EVIDENCE"] = "INSUFFICIENT EVIDENCE"
 ReliabilityLabel = Literal["LOW", "MEDIUM", "HIGH", "INSUFFICIENT EVIDENCE"]
 
 
@@ -63,7 +64,7 @@ def _map_reliability_label(label: str) -> ReliabilityLabel:
         "HIGH": "HIGH",
         "MEDIUM": "MEDIUM",
         "LOW": "LOW",
-        "INSUFFICIENT EVIDENCE": "INSUFFICIENT EVIDENCE",
+        INSUFFICIENT_EVIDENCE: INSUFFICIENT_EVIDENCE,
     }
     return mapping.get(label, "LOW")
 
@@ -94,7 +95,11 @@ def _map_failure_mode(mode: str) -> FailureMode:
     return mapping.get(mode, "LOW_QUALITY")
 
 
-@router.get("", response_model=RecommendationResponse)
+@router.get(
+    "",
+    response_model=RecommendationResponse,
+    responses={422: {"description": "Invalid recommendation query or insufficient evaluation history"}},
+)
 def recommend(request: Annotated[RecommendationRequest, Depends()]):
     try:
         result = _engine.recommend(

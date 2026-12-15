@@ -1,8 +1,13 @@
 from collections.abc import Callable
 import os
 from typing import Any
+
+# Force CPU execution on Hugging Face ZeroGPU Spaces so PyTorch never triggers lazy CUDA init
+os.environ["CUDA_VISIBLE_DEVICES"] = ""
+
 import gradio as gr
 import uvicorn
+import utils.setup_nltk  # noqa: F401
 from backend.main import app as fastapi_app
 
 try:
