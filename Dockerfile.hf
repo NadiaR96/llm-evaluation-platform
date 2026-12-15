@@ -1,0 +1,29 @@
+FROM python:3.11-slim
+
+# Create non-root user for running the application
+RUN useradd -m -u 1000 user
+ENV HOME=/home/user \
+    PATH=/home/user/.local/bin:$PATH \
+    HF_HOME=/home/user/.cache/huggingface
+
+WORKDIR /app
+
+# Copy over the requirements file and install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy the application code
+COPY --chown=user:user backend ./backend
+COPY --chown=user:user utils ./utils
+
+RUN mkdir -p /app/data /home/user/.cache/huggingface && \
+    chown -R user:user /app /home/user/.cache
+
+USER user
+RUN python ./utils/setup_nltk.py
+
+# Expose port for the application
+EXPOSE 7860
+
+# Default command to run the application
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "7860"]
