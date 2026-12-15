@@ -11,7 +11,8 @@ class HuggingFaceAgent(BaseAgent):
         self.model_name = model_name
         self.generator = pipeline(
             "text-generation",
-            model=model_name
+            model=model_name,
+            device="cpu"
         )
         self.generation_config = self.generator.model.generation_config
         self.generation_config.max_new_tokens = 80
