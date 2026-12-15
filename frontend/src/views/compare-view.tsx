@@ -186,7 +186,7 @@ export function CompareView() {
           <div className="mb-4 flex flex-wrap gap-2">
             <StatusPill label={`Strategy ${result.comparison?.strategy ?? strategy}`} />
             {result.comparison?.winner && <StatusPill tone="quality" label={`Winner ${result.comparison.winner}`} />}
-            {(result.comparison?.tied_winners?.length ?? 0) > 0 && (
+            {(result.comparison?.tied_winners?.length ?? 0) > 1 && (
               <StatusPill tone="risk" label={`Tie ${result.comparison?.tied_winners?.join(", ")}`} />
             )}
           </div>
